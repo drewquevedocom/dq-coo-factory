@@ -1,0 +1,79 @@
+# Drew's live agency brain and the master every client clone starts from.
+# Supersedes clients/drew-business (Oracle plan) as of Dec 16 2026.
+
+product: agency-coo
+
+client:
+  slug: agency-coo-master
+  business_name: Drew Quevedo (agency)
+  industry: AI marketing, SEO/GEO, AI Office Manager installs
+  owner_name: Drew
+  owner_timezone: America/Los_Angeles
+  one_liner: >
+    Local SEO/GEO and AI Office Manager installs for established San Fernando Valley
+    businesses. The agent runs the agency's workflow and brings Drew decisions only.
+
+delivery:
+  target: hermes-managed
+  host_notes: Drew's master instance. Hermes Desktop on his PC is the remote control and test bench.
+  data_location: Drew's own private server
+
+stack:
+  email: gmail
+  calendar: google
+  crm: none                 # leads live in D1 via coo-hooks
+  accounting: TODO
+  website: drewquevedo.com
+  phone: agentphone
+  notify_email: brevo
+  storage: google-drive
+  other: [Cloudflare, GitHub, Telegram]
+
+hooks:
+  base_url: https://coo-hooks.drewquevedo.com
+  d1_database: coo-hooks-db
+
+ideal_customer:
+  area: San Fernando Valley, CA
+  industries: [home services, dental, med spa, legal, auto, contractors]
+  budget_signals: [running Google or Meta ads, 20+ Google reviews, real website, staff answering phones]
+
+agents:
+  invoice_chase: false      # turn on when agency invoicing moves here
+
+schedule:
+  daily_brief_time:   "08:00"
+  daily_call_time:    "10:00"
+  weekly_review_day:  "monday"
+  rnd_scan_day:       "friday"
+  quiet_hours:        "21:00-06:00"
+  follow_up_window:   "08:00-19:00"
+  follow_up_intervals_hours: [24, 72, 168]
+
+contact:
+  primary: telegram
+  approvals: sms
+  escalation: email
+  wake_for:
+    - A client is leaving
+    - The business is actively losing money
+
+approval_gates:
+  send_to_customer:  true
+  spend_money:       true
+  publish_public:    true
+  delete_files:      true
+  change_settings:   true
+  contact_family:    true
+
+gate_exceptions:
+  - { scope: new_lead_first_reply, asked_by: Drew, date: "2026-12-14" }
+  - { scope: existing_client_routine_update, asked_by: Drew, date: "2026-12-14" }
+
+secrets:
+  required: [ANTHROPIC_API_KEY, TELEGRAM_BOT_TOKEN]
+  env_file_location: "host Providers/Secrets screen for agency-coo-master"
+
+handover:
+  trained_contacts: [Drew]
+  support_terms: "Client zero. Drew maintains it. Monthly usage cap about $35."

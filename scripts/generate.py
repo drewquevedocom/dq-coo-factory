@@ -39,14 +39,39 @@ STACK_SECRETS = {
     "accounting": {"quickbooks": ["QBO_CLIENT_ID", "QBO_CLIENT_SECRET"],
                    "xero": ["XERO_CLIENT_ID", "XERO_CLIENT_SECRET"]},
     "phone": {"signalwire": ["SIGNALWIRE_PROJECT_ID", "SIGNALWIRE_TOKEN", "SIGNALWIRE_SPACE"],
-              "telnyx": ["TELNYX_API_KEY"]},
+              "telnyx": ["TELNYX_API_KEY"],
+              "agentphone": ["AGENTPHONE_API_KEY", "AGENTPHONE_WEBHOOK_SECRET", "AGENTPHONE_NUMBER_ID"]},
+    "notify_email": {"brevo": ["BREVO_API_KEY"], "resend": ["RESEND_API_KEY"]},
     "storage": {"google-drive": ["GOOGLE_DRIVE_CREDENTIALS"],
                 "dropbox": ["DROPBOX_TOKEN"]},
 }
 
+# Exceptions a spec may record to let one narrow kind of action skip a gate.
+EXCEPTION_TEXT = {
+    "new_lead_first_reply": "First reply to a brand-new lead, from an owner-approved template only, never after STOP",
+    "missed_call_textback": "Text-back to a missed caller, from the approved template only, never after STOP",
+    "follow_up": "Scheduled follow-ups to open leads, inside the follow-up limits",
+    "existing_client_routine_update": "Routine status/report/scheduling updates to existing clients (never price, scope, delays or money owed)",
+}
+
+# Agent sets each product turns on when the spec leaves a key out.
+PRODUCT_AGENTS = {
+    "ai-office-manager": ["speed_to_lead", "missed_call_textback", "follow_up",
+                          "appointment_booking", "review_request", "daily_brief",
+                          "approvals_by_text"],
+    "agency-coo": ["speed_to_lead", "lead_triage", "follow_up", "prospect_list",
+                   "seo_blog", "gmb_posts", "content_engine", "client_pulse",
+                   "invoice_chase", "daily_brief", "daily_voice_brief", "inbox_triage",
+                   "approvals_by_text", "rnd_scout"],
+}
+
+# Skills that react to live events (a lead, a call) and need a running agent + phone.
+EVENT_SKILLS = {"speed_to_lead", "missed_call_textback", "follow_up", "daily_voice_brief"}
+
+TARGETS = {"hermes-managed", "hermes-local", "hermes-vps", "claude-only"}
+
 CONTACT_SECRETS = {"telegram": ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"],
-                   "sms": ["SIGNALWIRE_PROJECT_ID", "SIGNALWIRE_TOKEN"],
-                   "voice": ["SIGNALWIRE_PROJECT_ID", "SIGNALWIRE_TOKEN"]}
+                   "sms": [], "voice": []}  # sms/voice ride on stack.phone
 
 
 def dig(data, dotted: str):
@@ -111,24 +136,45 @@ def main(slug: str) -> int:
     (build / "skills").mkdir(parents=True)
 
     target = dig(spec, "delivery.target")
-    if target not in {"hermes-local", "hermes-vps", "claude-only"}:
-        sys.exit(f"delivery.target must be hermes-local, hermes-vps or claude-only (got {target!r})")
+    if target not in TARGETS:
+        sys.exit(f"delivery.target must be one of {sorted(TARGETS)} (got {target!r})")
+
+    product = spec.get("product") or "custom"
+    if product not in PRODUCT_AGENTS and product != "custom":
+        sys.exit(f"product must be one of {sorted(PRODUCT_AGENTS)} or custom (got {product!r})")
+    agents = {k: True for k in PRODUCT_AGENTS.get(product, [])}
+    agents.update(spec.get("agents") or {})
+    spec["agents"] = agents
+
+    exceptions, bad_exceptions = [], []
+    for e in spec.get("gate_exceptions") or []:
+        scope = (e or {}).get("scope")
+        if scope not in EXCEPTION_TEXT or not e.get("asked_by") or not e.get("date"):
+            bad_exceptions.append(str(e))
+            continue
+        exceptions.append({"exception_description": EXCEPTION_TEXT[scope],
+                           "asked_by": e["asked_by"], "date": e["date"]})
 
     gates = [{"gate_description": GATE_TEXT[k]}
              for k, on in (spec.get("approval_gates") or {}).items() if on and k in GATE_TEXT]
     wake = spec.get("contact", {}).get("wake_for") or []
 
+    contact = {"approvals": dig(spec, "contact.primary"), **(spec.get("contact") or {})}
+    sched_ctx = {"follow_up_window": "08:00-19:00", "daily_call_time": "10:00",
+                 **(spec.get("schedule") or {})}
     ctx = {
         **(spec.get("client") or {}),
-        "contact": spec.get("contact") or {},
-        "schedule": spec.get("schedule") or {},
+        "contact": contact,
+        "schedule": sched_ctx,
+        "hooks": spec.get("hooks") or {},
         "daily_brief_time": dig(spec, "schedule.daily_brief_time"),
         "primary_channel": dig(spec, "contact.primary"),
     }
 
     # identity.md
     identity = render((TEMPLATES / "identity.md").read_text(), ctx,
-                      {"approval_gates": gates, "wake_for": wake})
+                      {"approval_gates": gates, "wake_for": wake,
+                       "gate_exceptions": exceptions})
     (build / "identity.md").write_text(identity)
 
     # skills the spec switched on
@@ -158,6 +204,8 @@ def main(slug: str) -> int:
     for field, mapping in STACK_SECRETS.items():
         names += mapping.get(str(stack.get(field)), [])
     names += CONTACT_SECRETS.get(str(dig(spec, "contact.primary")), [])
+    if spec.get("hooks"):
+        names += ["HOOK_SECRET"]
     names += list(dig(spec, "secrets.required") or [])
     names = sorted(set(names)) or ["ANTHROPIC_API_KEY"]
     env = ["# Secret NAMES only. Fill in on the client's own machine.",
@@ -169,8 +217,8 @@ def main(slug: str) -> int:
     biz = dig(spec, "client.business_name") or slug
     owner = dig(spec, "client.owner_name") or "the owner"
     handover = [
-        f"# {biz} — your AI COO", "",
-        f"Installed as: **{target}**", "",
+        f"# {biz} — your {'AI Office Manager' if product == 'ai-office-manager' else 'AI COO'}", "",
+        f"Product: **{product}**  ·  Installed as: **{'your own private server' if target == 'hermes-managed' else target}**", "",
         "## What it does for you", "",
         *[f"- `{n[:-3]}`" for n in written], "",
         "## How to reach it", "",
@@ -184,11 +232,15 @@ def main(slug: str) -> int:
         "## What it will never do without asking you", "",
         *[f"- {g['gate_description']}" for g in gates], "",
         "It drafts, shows you, and waits. No reply is not a yes.", "",
+        *(["## What you said it may do on its own", "",
+           *[f"- {x['exception_description']}" for x in exceptions], ""] if exceptions else []),
         "## Your keys", "",
         f"Your API keys live in a `.env` file on your own {('machine' if target != 'claude-only' else 'account')}.",
         f"{owner} owns them. They are never stored in the installer or sent anywhere else.", "",
         "## Turning it off", "",
         ("Remove the skills from your Claude Project." if target == "claude-only"
+         else "Text STOP ALL to the office manager, or ask us to pause your server. Your data stays put."
+         if target == "hermes-managed"
          else "`systemctl --user stop hermes@" + slug + "` stops it. Your data stays put."), "",
         "## Support", "",
         dig(spec, "handover.support_terms") or "One-time install.", "",
@@ -208,6 +260,17 @@ def main(slug: str) -> int:
                 "has no phone number and no messaging gateway.")
     if dig(spec, "stack.phone") in (None, "none") and dig(spec, "contact.primary") in {"sms", "voice"}:
         warnings.append("contact.primary needs a phone, but stack.phone is none.")
+    on_agents = {k for k, v in agents.items() if v}
+    if target == "claude-only" and on_agents & EVENT_SKILLS:
+        warnings.append(
+            f"claude-only cannot react to live leads or calls: {', '.join(sorted(on_agents & EVENT_SKILLS))}. "
+            "Use hermes-managed for the Office Manager promise.")
+    if on_agents & {"speed_to_lead", "missed_call_textback", "daily_voice_brief"} and dig(spec, "stack.phone") in (None, "none"):
+        warnings.append("phone-based skills are on but stack.phone is none.")
+    if on_agents & {"speed_to_lead", "follow_up", "missed_call_textback"} and not dig(spec, "hooks.base_url"):
+        warnings.append("lead skills are on but hooks.base_url is empty — the client's lead inbox Worker isn't set.")
+    for b in bad_exceptions:
+        warnings.append(f"gate exception ignored (unknown scope or missing asked_by/date): {b}")
     off = [k for k, on in (spec.get("approval_gates") or {}).items() if not on]
     if off:
         warnings.append(f"approval gate(s) OFF: {', '.join(off)} — confirm the client asked, in writing.")

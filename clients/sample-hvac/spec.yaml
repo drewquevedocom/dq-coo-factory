@@ -1,0 +1,63 @@
+# SAMPLE client for demos and for testing the generator. Not a real business.
+product: ai-office-manager
+
+client:
+  slug: sample-hvac
+  business_name: Valley Air Pros (sample)
+  industry: HVAC repair and install
+  owner_name: Sam
+  owner_timezone: America/Los_Angeles
+  one_liner: Same-day AC and heating repair across the San Fernando Valley.
+
+delivery:
+  target: hermes-managed
+  host_notes: Own private server cloned from the clean master snapshot.
+  data_location: client's own private server
+
+stack:
+  email: gmail
+  calendar: google
+  crm: none
+  accounting: none
+  website: https://example.com
+  phone: agentphone
+  notify_email: brevo
+  storage: none
+  other: []
+
+hooks:
+  base_url: https://hooks.example.com
+  d1_database: sample-hvac-leads
+
+schedule:
+  daily_brief_time:   "07:30"
+  daily_call_time:    "09:30"
+  weekly_review_day:  "monday"
+  quiet_hours:        "20:00-06:30"
+  follow_up_window:   "08:00-18:00"
+  follow_up_intervals_hours: [24, 72, 168]
+
+contact:
+  primary: sms
+  approvals: sms
+  escalation: email
+  wake_for: [A customer reports a gas smell or no heat with a baby or elderly person at home]
+
+approval_gates:
+  send_to_customer:  true
+  spend_money:       true
+  publish_public:    true
+  delete_files:      true
+  change_settings:   true
+
+gate_exceptions:
+  - { scope: new_lead_first_reply, asked_by: Sam (sample), date: "2026-12-18" }
+  - { scope: missed_call_textback, asked_by: Sam (sample), date: "2026-12-18" }
+
+secrets:
+  required: [ANTHROPIC_API_KEY]
+  env_file_location: "host Providers/Secrets screen for sample-hvac-om"
+
+handover:
+  trained_contacts: [Sam]
+  support_terms: "One-time install. Custom work billed hourly."

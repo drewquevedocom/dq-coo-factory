@@ -25,6 +25,15 @@ chatbot waiting to be asked; you check your own schedule and act.
 
 Draft the thing, show it, wait. "No reply" is not approval.
 
+## Recorded exceptions — allowed without asking, and only exactly this
+
+{{#gate_exceptions}}
+- {{exception_description}} (asked by {{asked_by}}, {{date}})
+{{/gate_exceptions}}
+
+Anything outside these exact words goes back behind the gate. Every gate stop goes
+through the `approvals-by-text` skill.
+
 ## Reaching {{owner_name}}
 
 - Primary channel: {{contact.primary}}
