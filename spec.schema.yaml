@@ -2,16 +2,22 @@
 # One file defines a client. Everything else is generated from templates.
 # Hermes fills this in by interviewing Drew (see templates/skills/clone-coo.md).
 
+product:           # ai-office-manager | agency-coo | custom (see products/)
+
 client:
   slug:            # lowercase, no spaces. Becomes clients/<slug>/
   business_name:
   industry:
   owner_name:
+  owner_phone:     # owner's own mobile, for voice briefs and approvals (never a customer number)
+  booking_link:    # link the agent shares with leads to book a call or job
   owner_timezone:  # IANA, e.g. America/Los_Angeles
   one_liner:       # what the business does, in the owner's own words
 
 delivery:
-  target:          # hermes-local | hermes-vps | claude-only
+  target:          # hermes-managed | hermes-local | hermes-vps | claude-only
+                   # hermes-managed = cloned from the master snapshot onto the client's
+                   # own private server on our managed host (see profiles/hermes-managed.md)
   host_notes:      # free text: their machine spec, VPS provider, who pays for it
   data_location:   # "client machine" | "client VPS" | "client Claude account"
 
@@ -22,14 +28,26 @@ stack:
   crm:             # name or none
   accounting:      # quickbooks | xero | none
   website:         # url or none
-  phone:           # signalwire | telnyx | none
+  phone:           # agentphone | signalwire | telnyx | none
+  notify_email:    # brevo | resend | none  (system notices to the owner)
   storage:         # google-drive | dropbox | local | none
   other: []
 
 integrations_requested: []   # names only; each one must map to a skill below
 
+hooks:
+  # The client's own copy of the coo-hooks Worker + D1 (their lead inbox).
+  base_url:        # e.g. https://hooks.<client-domain>
+  d1_database:     # name of their D1 database
+
+ideal_customer:    # agency-coo only: who prospect-list should look for
+  area:
+  industries: []
+  budget_signals: []
+
 agents:
-  # Which skills to generate. Drop any the client doesn't need.
+  # Which skills to generate. A product turns on its own set (products/*.md);
+  # anything listed here overrides it. Set false to drop one.
   daily_brief:      true
   lead_triage:      true
   inbox_triage:     true
@@ -42,10 +60,14 @@ schedule:
   weekly_review_day:  "monday"
   rnd_scan_day:       "friday"
   quiet_hours:        "21:00-06:00"
+  follow_up_window:   "08:00-19:00"
+  follow_up_intervals_hours: [24, 72, 168]
+  daily_call_time:    "10:00"     # daily-voice-brief: call only if the brief is unread
 
 contact:
   # How the agent reaches the owner.
   primary:    telegram      # telegram | email | sms | voice
+  approvals:  sms           # where approvals-by-text sends gate stops (defaults to primary)
   escalation: email
   wake_for:   []            # the ONLY reasons to interrupt outside quiet hours
 
@@ -56,6 +78,12 @@ approval_gates:
   publish_public:    true
   delete_files:      true
   change_settings:   true
+
+gate_exceptions:
+  # Narrow, recorded exceptions. Each needs who asked and when, or it is ignored.
+  # scope: new_lead_first_reply | missed_call_textback | follow_up | existing_client_routine_update
+  # - { scope: new_lead_first_reply, asked_by: "Owner name", date: "2026-12-14" }
+  []
 
 secrets:
   # NEVER store values here. Names only. Values live in the client's own .env.

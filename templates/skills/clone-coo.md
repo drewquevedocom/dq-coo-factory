@@ -22,6 +22,9 @@ Triggered when Drew says something like "clone my system for <client>".
 
 Ask these in order. One question at a time. Accept "skip" and write `TODO`.
 
+**Product**
+- AI Office Manager or Agency COO? (Sets the default skills. See `products/`.)
+
 **Business**
 - What's the business called, and what does it actually do in the owner's own words?
 - Who is the owner, and what should the agent call them?
@@ -49,6 +52,9 @@ Ask these in order. One question at a time. Accept "skip" and write `TODO`.
 - Confirm all five hard gates stay on: send to customer, spend money, publish
   publicly, delete files, change settings.
 - If they want one off, record who asked and why. Do not turn one off silently.
+- Ask which narrow exceptions they want (first reply to new leads, missed-call text-back,
+  follow-ups, routine updates to existing clients). Record each with who asked and the date
+  under `gate_exceptions`. Get the exact reply templates approved and saved with the spec.
 
 ## Step 2 — Write the spec
 
@@ -76,5 +82,7 @@ Then **stop and wait**. The next move is Drew's approval.
 
 ## Step 5 — Deploy, only after approval
 
-Run the matching profile in `profiles/`. Smoke-test: one brief, one test message
+Run the matching profile in `profiles/` (`hermes-managed.md` for most clients). For
+`hermes-managed`, run `python3 scripts/onboard_server.py <slug>` (dry run) and show Drew the
+plan; only after his yes in this conversation run it again with `--go --yes`. Smoke-test: one brief, one test message
 to the owner's channel, one gate check. Hand over `HANDOVER.md`.
