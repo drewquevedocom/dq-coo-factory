@@ -6,6 +6,8 @@ client:
   business_name: Valley Air Pros (sample)
   industry: HVAC repair and install
   owner_name: Sam
+  owner_phone: TODO
+  booking_link: TODO
   owner_timezone: America/Los_Angeles
   one_liner: Same-day AC and heating repair across the San Fernando Valley.
 

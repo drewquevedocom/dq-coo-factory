@@ -14,7 +14,20 @@ This is the default for the AI Office Manager and Agency COO.
 - Client has created their own accounts: phone number provider (A2P registration in their
   business name), email/calendar access grant, model API key. We never create these.
 
-## Steps (about 60–90 minutes)
+## One command for steps 1-3
+
+```bash
+export HOST_API_KEY=...        # from the host dashboard, never committed
+python3 scripts/onboard_server.py <slug>        # dry run: checks the spec and the account
+python3 scripts/onboard_server.py <slug> --go   # creates <slug>-om / <slug>-coo and applies the product template
+```
+
+The script creates the server from the product template (skills, SOUL, schedules with the
+client's name, owner, phone, booking link, hooks URL and timezone filled in), waits for it
+to come online, and prints steps 4-8. It never touches keys, numbers or money beyond the
+server's daily cost. The account has an instance limit: check it before `--go`.
+
+## Steps by hand (about 60–90 minutes)
 1. **Snapshot** the master instance (`agency-coo-master`) after a clean smoke test.
    Strip it: no Drew keys, no Drew memory, no Drew sessions. Use the "clean template"
    snapshot, never Drew's live one.

@@ -82,5 +82,7 @@ Then **stop and wait**. The next move is Drew's approval.
 
 ## Step 5 — Deploy, only after approval
 
-Run the matching profile in `profiles/` (`hermes-managed.md` for most clients). Smoke-test: one brief, one test message
+Run the matching profile in `profiles/` (`hermes-managed.md` for most clients). For
+`hermes-managed`, run `python3 scripts/onboard_server.py <slug>` (dry run) and show Drew the
+plan; only after his yes in this conversation run it again with `--go --yes`. Smoke-test: one brief, one test message
 to the owner's channel, one gate check. Hand over `HANDOVER.md`.

@@ -4,7 +4,7 @@ Drew's own operations brain first (client zero, `clients/agency-coo-master`), th
 agencies and multi-location owners who want the same thing. It is the AI Office Manager plus
 the back office: pipeline, marketing on a schedule, client operations.
 
-**Price:** $3,000 setup (50/50), server install is a custom quote. Free website included.
+**Price (as published on drewquevedo.com):** $4,500 to $5,000 setup plus $1,000 to $1,500 a month, setup split 50/50 (reserve, then go-live). Covers the master COO and the first client rollout; more client clones quoted on scope. Free website included. AI and phone usage billed by those providers.
 
 ## Jobs (skills)
 

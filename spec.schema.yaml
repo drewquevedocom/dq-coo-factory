@@ -9,6 +9,8 @@ client:
   business_name:
   industry:
   owner_name:
+  owner_phone:     # owner's own mobile, for voice briefs and approvals (never a customer number)
+  booking_link:    # link the agent shares with leads to book a call or job
   owner_timezone:  # IANA, e.g. America/Los_Angeles
   one_liner:       # what the business does, in the owner's own words
 
